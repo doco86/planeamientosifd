@@ -18,8 +18,8 @@ export async function POST(req:Request){
   });
   // Se limita el material enviado para respetar el cupo gratuito de tokens de Groq.
   // Se prioriza el programa; las referencias adicionales tienen un límite menor.
-  const programa=body.programaTexto.slice(0,14000);
-  const referencias=(body.referenciasTexto||"No se adjuntaron materiales adicionales.").slice(0,3000);
+  const programa=body.programaTexto.slice(0,9000);
+  const referencias=(body.referenciasTexto||"No se adjuntaron materiales adicionales.").slice(0,2000);
   const prompt=`Eres especialista en planificación y evaluación educativa en Paraguay. Elabora una planificación rigurosa usando EXCLUSIVAMENTE la información de las fuentes proporcionadas para los contenidos disciplinares. No inventes unidades, temas, datos ni bibliografía. Si falta información, indícalo en notas. Distribuye el programa equilibradamente en las fechas disponibles y cubre los contenidos presentes en el material proporcionado. Cada indicador debe ser observable, medible, expresar una sola acción y comenzar con verbo conjugado en tercera persona singular. Cada indicador tendrá un ejercicio único cuya consigna evalúe exactamente esa acción. Clasifica indicadores como Conceptual, Procedimental o Actitudinal. Evita indicadores actitudinales no verificables. Las estrategias y recursos deben ser adecuados al contenido.
 DATOS: ${JSON.stringify({...body,programaTexto:undefined,referenciasTexto:undefined})}
 PROGRAMA: ${programa}
@@ -32,7 +32,7 @@ Debe generar exactamente una sesión por cada fecha proporcionada. Para planes s
    response_format:{type:"json_object"},
    messages:[{role:"system",content:"Responde solo con JSON válido. No agregues contenido ajeno a las fuentes."},{role:"user",content:prompt}],
    temperature:0.2,
-   max_tokens:5000
+   max_tokens:3000
   });
   const raw=completion.choices[0]?.message?.content;
   if(!raw)throw new Error("La IA no devolvió contenido.");
