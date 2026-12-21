@@ -37,7 +37,7 @@ export async function exportPlanPdf(form:any,plan:GeneratedPlan,contingency:stri
 }
 export async function exportGuideDocx(form:any,s:SessionPlan){
  const children=[new Paragraph({text:"INSTITUTO DE FORMACIÓN DOCENTE “DORA GIMÉNEZ”",heading:HeadingLevel.HEADING_2}),new Paragraph({text:"GUÍA DE TRABAJO",heading:HeadingLevel.HEADING_1}),new Paragraph(`Asignatura/Módulo: ${form.nombre}`),new Paragraph(`Docente: ${form.docente} · Fecha: ${s.fecha}`),new Paragraph({text:s.guiaTitulo,heading:HeadingLevel.HEADING_2}),new Paragraph(s.guiaInstrucciones)];
- s.ejercicios.forEach((e,i)=>{children.push(new Paragraph({text:`${i+1}. ${e.consigna}`,bullet:{indent:360}}));children.push(new Paragraph({children:[new TextRun({text:`Indicador: ${e.indicador}`,italics:true,size:18})]}));});
+ s.ejercicios.forEach((e,i)=>{children.push(new Paragraph({text:`${i+1}. ${e.consigna}`}));children.push(new Paragraph({children:[new TextRun({text:`Indicador: ${e.indicador}`,italics:true,size:18})]}));});
  const doc=new Document({sections:[{children}]});const blob=await Packer.toBlob(doc);saveBlob(blob,`Guia-${s.fecha}.docx`);
 }
 export async function exportPptPdf(form:any,s:SessionPlan){
