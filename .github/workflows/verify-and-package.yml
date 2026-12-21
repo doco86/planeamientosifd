@@ -1,0 +1,31 @@
+name: Verify and package planner
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sistema-planificaciones
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: sistema-planificaciones/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - name: Package source
+        run: |
+          cd ..
+          zip -r sistema-planificaciones-corregido.zip sistema-planificaciones -x "*/node_modules/*" "*/.next/*" "*/.env*" 
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sistema-planificaciones-corregido
+          path: sistema-planificaciones-corregido.zip
+          retention-days: 7
