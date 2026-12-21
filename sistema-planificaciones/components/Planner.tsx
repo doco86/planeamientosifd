@@ -2,7 +2,6 @@
 import { useMemo, useState } from "react";
 import type { Day, GeneratedPlan, PlanInput, PlanType } from "@/lib/types";
 import { sessionDates } from "@/lib/schedule";
-import { createClient } from "@/lib/supabase";
 import { exportPlanPdf, exportGuideDocx, exportPptPdf, exportIndicators } from "@/lib/exports";
 
 const days:Day[]=["Lunes","Martes","Miércoles","Jueves","Viernes","Sábado","Domingo"];
@@ -26,10 +25,10 @@ export default function Planner(){
  function set(k:string,v:any){setForm((p:any)=>({...p,[k]:v}));setPlan(null)}
  function toggleDay(k:string,d:Day){const a=form[k] as Day[];set(k,a.includes(d)?a.filter(x=>x!==d):[...a,d]);}
  async function generate(){setBusy(true);setError("");setPlan(null);try{if(!programText.trim())throw new Error("Adjunta el programa de estudios.");if(!form.nombre||!form.inicio||!form.finalizacion||!form.docente)throw new Error("Completa los datos obligatorios.");if(!dates.length)throw new Error("No hay sesiones en el rango de fechas con los días seleccionados.");const res=await fetch("/api/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...form,tipo,programaTexto:programText,referenciasTexto:refText,fechas:dates})});const data=await res.json();if(!res.ok)throw new Error(data.error||"No se pudo generar.");setPlan(data.plan);setSaved(false);}catch(e){setError(e instanceof Error?e.message:"Error inesperado.");}finally{setBusy(false)}}
- async function save(){if(!plan)return;try{const s=createClient();const {data:{user}}=await s.auth.getUser();const {error}=await s.from("plans").insert({user_id:user?.id,plan_type:tipo,title:form.nombre,metadata:form,content:plan});if(error)throw error;setSaved(true);}catch(e){setError(e instanceof Error?e.message:"No se pudo guardar.");}}
+ async function save(){if(!plan)return;try{const key="dora-planificaciones";const previous=JSON.parse(localStorage.getItem(key)||"[]");previous.push({tipo,titulo:form.nombre,metadata:form,content:plan,guardadoEn:new Date().toISOString()});localStorage.setItem(key,JSON.stringify(previous));setSaved(true);}catch(e){setError(e instanceof Error?e.message:"No se pudo guardar en este dispositivo.");}}
  const field=(label:string,key:string,type="text",required=false)=><div className="field"><label>{label}{required?" *":""}</label><input type={type} required={required} value={form[key]||""} onChange={e=>set(key,e.target.value)}/></div>;
  return <div className="shell">
-  <header className="topbar"><div className="brand"><img src="/assets/logo-dora.webp"/><div><h1>Sistema de Planificaciones</h1><p>Instituto de Formación Docente “Dora Giménez”</p></div></div><button className="btn secondary" onClick={async()=>{await createClient().auth.signOut();location.href="/login"}}>Cerrar sesión</button></header>
+  <header className="topbar"><div className="brand"><img src="/assets/logo-dora.webp"/><div><h1>Sistema de Planificaciones</h1><p>Instituto de Formación Docente “Dora Giménez”</p></div></div></header>
   <section className="panel hero"><h2>Crear planificación educativa</h2><p>Selecciona el tipo de planeamiento y completa los datos para generar los documentos.</p></section>
   <section className="panel">
    <h3 className="sectiontitle">1. Tipo de planificación</h3>
