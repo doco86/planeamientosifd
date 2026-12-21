@@ -33,7 +33,7 @@ export async function exportPlanPdf(form:any,plan:GeneratedPlan,contingency:stri
  if(top<100){page=pdf.addPage([842,595]);top=555}
  draw("Bibliografía:",margin,top-18,9,true);top-=32;plan.bibliografia.forEach(b=>{draw(b,margin,top,8);top-=13});
  if(contingency.length){if(top<130){page=pdf.addPage([842,595]);top=555}draw("Observación: Indicadores de contingencia institucionales",margin,top-15,9,true);top-=32;contingency.forEach((c,i)=>{draw(`${i+1}. ${c}`,margin,top,8);top-=13})}
- const bytes=await pdf.save();saveBlob(new Blob([bytes],{type:"application/pdf"}),`Planeamiento-${form.nombre}.pdf`);
+ const bytes=await pdf.save();const safeBuffer=new ArrayBuffer(bytes.byteLength);new Uint8Array(safeBuffer).set(bytes);saveBlob(new Blob([safeBuffer],{type:"application/pdf"}),`Planeamiento-${form.nombre}.pdf`);
 }
 export async function exportGuideDocx(form:any,s:SessionPlan){
  const children=[new Paragraph({text:"INSTITUTO DE FORMACIÓN DOCENTE “DORA GIMÉNEZ”",heading:HeadingLevel.HEADING_2}),new Paragraph({text:"GUÍA DE TRABAJO",heading:HeadingLevel.HEADING_1}),new Paragraph(`Asignatura/Módulo: ${form.nombre}`),new Paragraph(`Docente: ${form.docente} · Fecha: ${s.fecha}`),new Paragraph({text:s.guiaTitulo,heading:HeadingLevel.HEADING_2}),new Paragraph(s.guiaInstrucciones)];
@@ -46,6 +46,6 @@ export async function exportPptPdf(form:any,s:SessionPlan){
  const add=(txt:string,size=12,b=false)=>{if(y<55){page=pdf.addPage([595,842]);y=790}page.drawText(clean(txt).slice(0,100),{x:48,y,size,font:b?bold:font,maxWidth:500});y-=size+10};
  add(form.nombre,18,true);add(s.fecha,10);add(s.contenido,16,true);y-=8;
  paragraphs.forEach(p=>{if(p.trim()){add(p.trim(),p.length<75?13:10,p.length<75);}});
- const bytes=await pdf.save();saveBlob(new Blob([bytes],{type:"application/pdf"}),`Material-PPT-${s.fecha}.pdf`);
+ const bytes=await pdf.save();const safeBuffer=new ArrayBuffer(bytes.byteLength);new Uint8Array(safeBuffer).set(bytes);saveBlob(new Blob([safeBuffer],{type:"application/pdf"}),`Material-PPT-${s.fecha}.pdf`);
 }
 export function exportIndicators(plan:GeneratedPlan){const lines=plan.unidades.flatMap(u=>u.sesiones.flatMap(s=>s.indicadores.map(i=>`${s.fecha} | ${u.nombre} | ${i.tipo} | ${i.texto}`)));saveBlob(new Blob([lines.join("\n")],{type:"text/plain;charset=utf-8"}),"Lista-de-indicadores.txt")}
