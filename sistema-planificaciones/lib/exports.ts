@@ -1,15 +1,12 @@
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
-import { Document, Packer, Paragraph, HeadingLevel, TextRun, Table, TableRow, TableCell, WidthType } from "docx";
+import { Document, Packer, Paragraph, HeadingLevel, TextRun } from "docx";
 import type { GeneratedPlan, SessionPlan } from "./types";
 
-const logoUrl="/assets/logo-dora.webp";
-async function logoBytes(){try{const r=await fetch(logoUrl);return new Uint8Array(await r.arrayBuffer())}catch{return null}}
 function saveBlob(blob:Blob,name:string){const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=name;a.click();URL.revokeObjectURL(url)}
 function clean(s:string){return (s||"").replace(/[^\x20-\x7EÁÉÍÓÚÜÑáéíóúüñ¿¡°ª–—]/g," ")}
 export async function exportPlanPdf(form:any,plan:GeneratedPlan,contingency:string[]){
- const pdf=await PDFDocument.create();const font=await pdf.embedFont(StandardFonts.Helvetica);const bold=await pdf.embedFont(StandardFonts.HelveticaBold);const logo=await logoBytes();let page=pdf.addPage([842,595]);const margin=28;let y=565;
+ const pdf=await PDFDocument.create();const font=await pdf.embedFont(StandardFonts.Helvetica);const bold=await pdf.embedFont(StandardFonts.HelveticaBold);let page=pdf.addPage([842,595]);const margin=28;let y=565;
  const draw=(text:string,x:number,yy:number,size=8,b=false)=>page.drawText(clean(text),{x,y:yy,size,font:b?bold:font,color:rgb(0.08,0.08,0.08),maxWidth:780});
- if(logo){try{const img=await pdf.embedWebP(logo);page.drawImage(img,{x:735,y:520,width:72,height:48})}catch{}}
  draw("MINISTERIO DE EDUCACIÓN Y CIENCIAS",margin,y,11,true);draw('INSTITUTO DE FORMACIÓN DOCENTE "DORA GIMÉNEZ"',margin,y-14,10,true);
  page.drawLine({start:{x:margin,y:y-23},end:{x:814,y:y-23},thickness:1});
  draw(plan.titulo||"Planeamiento",330,y-42,12,true);
