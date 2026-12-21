@@ -11,8 +11,11 @@ const schema=z.object({
 export async function POST(req:Request){
  try{
   const body=schema.parse(await req.json());
-  if(!process.env.OPENAI_API_KEY)return NextResponse.json({error:"Configura OPENAI_API_KEY en las variables de entorno."},{status:503});
-  const ai=new OpenAI({apiKey:process.env.OPENAI_API_KEY});
+  if(!process.env.GROQ_API_KEY)return NextResponse.json({error:"Falta configurar GROQ_API_KEY en Vercel."},{status:503});
+  const ai=new OpenAI({
+   apiKey:process.env.GROQ_API_KEY,
+   baseURL:"https://api.groq.com/openai/v1"
+  });
   const prompt=`Eres especialista en planificación y evaluación educativa en Paraguay. Elabora una planificación rigurosa usando EXCLUSIVAMENTE la información de las fuentes proporcionadas para los contenidos disciplinares. No inventes unidades, temas, datos ni bibliografía. Si falta información, indícalo en notas. Debes distribuir el programa de manera equilibrada en las fechas disponibles y cubrirlo íntegramente sin omitir temas. Cada indicador debe ser observable, medible, expresar una sola acción y comenzar con verbo conjugado en tercera persona singular. Cada indicador tendrá un ejercicio único cuya consigna evalúe exactamente esa acción. Clasifica indicadores como Conceptual, Procedimental o Actitudinal. Evita indicadores actitudinales no verificables. Las estrategias y recursos deben ser adecuados al contenido.
 DATOS: ${JSON.stringify(body)}
 PROGRAMA: ${body.programaTexto.slice(0,65000)}
@@ -21,7 +24,7 @@ Devuelve exclusivamente JSON con esta estructura:
 {"titulo":"...","objetivoGeneral":"...","unidades":[{"nombre":"...","sesiones":[{"fecha":"YYYY-MM-DD","unidad":"...","contenido":"...","competenciaObjetivo":"...","indicadores":[{"tipo":"Conceptual|Procedimental|Actitudinal","texto":"...","ejercicio":"..."}],"estrategias":["..."],"evaluacion":"Lista de Cotejo","recursos":["..."],"temporalizacion":"...","materialPpt":"Texto amplio, organizado con títulos y explicaciones para una presentación","guiaTitulo":"...","guiaInstrucciones":"...","ejercicios":[{"indicador":"texto exacto del indicador","consigna":"consigna inequívoca y realizable"}]}]}],"bibliografia":["..."],"notas":["..."]}
 Debe generar exactamente una sesión por cada fecha proporcionada. Para planes semestrales, usa competencia en cada fila como en el modelo; para modulares usa objetivo general.`;
   const completion=await ai.chat.completions.create({
-   model:process.env.OPENAI_MODEL||"gpt-4.1-mini",
+   model:process.env.GROQ_MODEL||"openai/gpt-oss-120b",
    response_format:{type:"json_object"},
    messages:[{role:"system",content:"Responde solo con JSON válido. No agregues contenido ajeno a las fuentes."},{role:"user",content:prompt}],
    temperature:0.2
@@ -32,6 +35,10 @@ Debe generar exactamente una sesión por cada fecha proporcionada. Para planes s
   return NextResponse.json({plan});
  }catch(e){
   console.error(e);
-  return NextResponse.json({error:e instanceof Error?e.message:"Error al procesar la solicitud."},{status:400});
+  const status=e instanceof OpenAI.APIError && e.status ? e.status : 400;
+  const message=status===429
+   ?"Groq alcanzó el límite gratuito de solicitudes o tokens. Espera un momento y vuelve a intentar."
+   :e instanceof Error?e.message:"Error al procesar la solicitud.";
+  return NextResponse.json({error:message},{status});
  }
 }
